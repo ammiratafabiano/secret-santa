@@ -1,0 +1,23 @@
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE e Editor
+.idea/
+.vscode/
+
+# Config e persistenza dati
+data/
+logs/
+config.json
+
+# File pickle legacy (ora in data/)
+*.p
+conversationbot
+
+# macOS
+.DS_Store
+
+# Non ignorare requirements.txt
+!requirements.txt

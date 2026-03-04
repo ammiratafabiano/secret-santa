@@ -7,7 +7,7 @@ import logging
 from telegram.constants import ParseMode
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, ConversationHandler, \
     PicklePersistence, ContextTypes
-from costants import BOT_TOKEN, ADMIN_ID
+from costants import BOT_TOKEN, ADMIN_ID, DATA_DIR
 from utils import format_name, write_log
 from storage import storage
 
@@ -177,36 +177,31 @@ async def calculate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     current_user, current_group = get_user(update, context)
     if query:
-        users = []
+        users = [user[0] for user in current_group]
         timeout = time.time() + 10
         while True:
             if time.time() > timeout:
-                logging.error(f'Too much conditions or timeout.')
+                logging.error('Too many conditions or timeout.')
                 await query.answer('Sono state messe troppe condizioni.')
                 return POLLING
-            for user in current_group:
-                users.append(user[0])
             shuffle_users = users.copy()
             shuffle(shuffle_users)
-            error = False
-            for i, user in enumerate(current_group):
-                if user[0] == users[i] and shuffle_users[i] in user[3]:
-                    error = True
-            if not error:
+            valid = all(
+                shuffle_users[i] not in user[3]
+                for i, user in enumerate(current_group)
+            )
+            if valid:
                 break
-            else:
-                users = []
         log = ''
         log2 = ''
         conditions_text = get_conditions_text(update, context)
 
         for i, user in enumerate(current_group):
-            if users[i] == user[0]:
-                result_user, result_group = get_user(update, context, str(shuffle_users[i]))
-                log += f'{user[0]} -> {result_user[0]} (excluded {user[3]})\n'
-                log2 += f'{user[2]} -> {result_user[2]}\n'
-                user[5] = result_user[2]
-                user[6] = conditions_text
+            result_user, result_group = get_user(update, context, str(shuffle_users[i]))
+            log += f'{user[0]} -> {result_user[0]} (excluded {user[3]})\n'
+            log2 += f'{user[2]} -> {result_user[2]}\n'
+            user[5] = result_user[2]
+            user[6] = conditions_text
         log2 += f'\n\n{conditions_text}'
         write_log(str(update.effective_chat.id), log)
         write_log(str(update.effective_chat.id) + '_spoilers', log2)
@@ -427,7 +422,7 @@ def add_group_completed_report(context):
 
 
 if __name__ == '__main__':
-    persistence = PicklePersistence(filepath='conversationbot')
+    persistence = PicklePersistence(filepath=str(DATA_DIR / 'conversationbot'))
     app = ApplicationBuilder().token(BOT_TOKEN).persistence(persistence).build()
 
     conv_handler = ConversationHandler(

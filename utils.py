@@ -1,18 +1,16 @@
 import logging
 from datetime import datetime
 
+from costants import LOGS_DIR
+
+logger = logging.getLogger(__name__)
+
 
 def format_name(username, first_name, last_name):
-    name = "NO_NAME"
-    if username and username != "":
-        name = username
-    elif first_name and first_name != "" and last_name and last_name != "":
-        name = f"{first_name} {last_name}"
-    elif first_name and first_name != "":
-        name = f"{first_name}"
-    elif last_name and last_name != "":
-        name = f"{last_name}"
-    return name
+    if username:
+        return username
+    parts = [n for n in (first_name, last_name) if n]
+    return " ".join(parts) if parts else "NO_NAME"
 
 
 def write_log(title: str, text: str):
@@ -20,8 +18,7 @@ def write_log(title: str, text: str):
         if not text:
             return
         now = datetime.now().strftime("%Y%m%d%H%M%S")
-        with open(f"logs/{title}_{now}.txt", "w") as file:
-            file.write(text)
-    except (ValueError, Exception):
-        logging.error(ValueError)
-        logging.error(f'Problem writing file.')
+        log_file = LOGS_DIR / f"{title}_{now}.txt"
+        log_file.write_text(text, encoding="utf-8")
+    except Exception:
+        logger.exception("Problem writing log file.")
